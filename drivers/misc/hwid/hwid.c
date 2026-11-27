@@ -24,6 +24,26 @@ module_param(project, uint, 0444);
 static uint hwid_value;
 module_param(hwid_value, uint, 0444);
 
+static uint project_adc;
+module_param(project_adc, uint, 0444);
+MODULE_PARM_DESC(project_adc, "Xiaomi project resistance ADC value");
+
+static uint build_adc;
+module_param(build_adc, uint, 0444);
+MODULE_PARM_DESC(build_adc, "Xiaomi build resistance ADC value");
+
+uint32_t get_hw_project_adc(void)
+{
+	return project_adc;
+}
+EXPORT_SYMBOL(get_hw_project_adc);
+
+uint32_t get_hw_build_adc(void)
+{
+	return build_adc;
+}
+EXPORT_SYMBOL(get_hw_build_adc);
+
 uint32_t get_hw_version_platform(void)
 {
 	return project;
