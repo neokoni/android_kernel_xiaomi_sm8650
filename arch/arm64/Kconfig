@@ -2427,3 +2427,13 @@ source "drivers/acpi/Kconfig"
 source "arch/arm64/kvm/Kconfig"
 
 source "arch/arm64/gunyah/Kconfig"
+
+config TARGET_PRODUCT_HOUJI
+	bool "Target product is Xiaomi 14 (houji)"
+	depends on ARCH_QCOM
+	default n
+	help
+	  Select this when building a kernel for the Xiaomi 14, codenamed
+	  houji, based on the Qualcomm SM8650 platform.
+	  Device configuration fragments and device tree build rules can use
+	  this symbol to select the board-specific implementation.
