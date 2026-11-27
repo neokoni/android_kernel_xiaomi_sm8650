@@ -10854,9 +10854,6 @@ static int battery_chg_probe(struct platform_device *pdev)
 
 	schedule_delayed_work(&bcdev->charger_debug_info_print_work, 5 * HZ);
 	schedule_delayed_work(&bcdev->batt_update_work, 0);
-#if defined(CONFIG_OF) && defined(CONFIG_DRM_PANEL)
-	schedule_delayed_work(&bcdev->panel_notify_register_work, msecs_to_jiffies(5000));
-#endif
 	bcdev->debug_work_en = 1;
 	dev->type = &dev_type_xiaomi_uevent;
 	strcpy(bcdev->wireless_chip_fw_version, "00.00.00.00");
@@ -10882,13 +10879,10 @@ static int battery_chg_probe(struct platform_device *pdev)
 	 * initialized. This ensures panel callbacks cannot race against
 	 * a partially-initialized or failed bcdev.
 	 */
-	rc = battery_chg_register_panel_notifier(bcdev);
-	if (rc < 0) {
-		device_init_wakeup(bcdev->dev, false);
-		debugfs_remove_recursive(bcdev->debugfs_dir);
-		class_unregister(&bcdev->battery_class);
-		goto error;
-	}
+#if defined(CONFIG_OF) && defined(CONFIG_DRM_PANEL)
+	schedule_delayed_work(&bcdev->panel_notify_register_work,
+			      msecs_to_jiffies(5000));
+#endif
 
 	return 0;
 error:
