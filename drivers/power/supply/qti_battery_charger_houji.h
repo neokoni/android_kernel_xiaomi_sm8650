@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
- * Charger property IDs from the houji OS3.0.307.0.WNCCNXM vendor module BTF.
+ * Charger property IDs from the vendor module BTF on houji running uwuAOSP.
  * Keep the explicit values: the firmware protocol differs from other boards.
  */
 #ifndef _QTI_BATTERY_CHARGER_HOUJI_H
@@ -275,22 +275,9 @@ enum xm_property_id {
 	XM_PROP_SC760X_SLAVE_CHIP_OK = 265,
 	XM_PROP_SC760X_SLAVE_IBATT_LIMIT = 266,
 	XM_PROP_QBG_CURR = 267,
-	XM_PROP_FG_FW_BIN = 268,
-	XM_PROP_FG_FW_VERSION = 269,
-	XM_PROP_BATT_SOX_INFO = 270,
-	XM_PROP_FG_UPDATE_REGION = 271,
-	XM_PROP_FG1_CELL_QMAX = 272,
-	XM_PROP_FG1_QMAX_CYCLECOUNT = 273,
-	XM_PROP_FG1_ABSOC = 274,
-	XM_PROP_FG1_MIN_LIFE_VOL = 275,
-	XM_PROP_FG1_MIN_LIFE_TEMP = 276,
-	XM_PROP_GET_COUNT_LEVEL1 = 277,
-	XM_PROP_GET_COUNT_LEVEL2 = 278,
-	XM_PROP_GET_COUNT_LEVEL3 = 279,
-	XM_PROP_START_QUICK_REVCHG = 280,
-	XM_PROP_BATT_CAPACITY_INCREASE = 281,
-	XM_PROP_LAST_NODE = 282,
-	XM_PROP_MAX = 283,
+	XM_PROP_START_QUICK_REVCHG = 268,
+	XM_PROP_LAST_NODE = 269,
+	XM_PROP_MAX = 270,
 };
 
 #endif /* _QTI_BATTERY_CHARGER_HOUJI_H */
