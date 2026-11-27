@@ -254,6 +254,9 @@ enum uvdm_state {
 	USBPD_UVDM_CONNECT,
 };
 
+#if IS_ENABLED(CONFIG_TARGET_PRODUCT_HOUJI)
+#include "qti_battery_charger_houji.h"
+#else
 enum xm_property_id {
 	XM_PROP_RESISTANCE_ID,
 	XM_PROP_VERIFY_DIGEST,
@@ -529,6 +532,7 @@ enum xm_property_id {
 	XM_PROP_LAST_NODE,
 	XM_PROP_MAX,
 };
+#endif
 enum fg_venodr{
 	POWER_SUPPLY_VENDOR_BYD = 0,
 	POWER_SUPPLY_VENDOR_COSLIGHT,
