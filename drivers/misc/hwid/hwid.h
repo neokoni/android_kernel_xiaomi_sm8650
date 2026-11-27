@@ -21,6 +21,7 @@ typedef enum {
 	CountryIDMax = 0x7FFFFFFF
 } CountryType;
 
+char *product_name_get(void);
 uint32_t get_hw_project_adc(void);
 uint32_t get_hw_build_adc(void);
 uint32_t get_hw_version_platform(void);

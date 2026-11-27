@@ -6,6 +6,7 @@
  */
 
 #include <linux/module.h>
+#include <soc/qcom/socinfo.h>
 
 #include "hwid.h"
 
@@ -17,6 +18,10 @@
 #define HW_MINOR_VERSION_MASK       0x0000FFFF
 #define HW_COUNTRY_VERSION_MASK     0xFFF00000
 #define HW_BUILD_VERSION_MASK       0x000F0000
+
+#define SM8650_SOC_ID               557
+#define SHENNONG_PROJECT_ID         1
+#define HOUJI_PROJECT_ID            2
 
 static uint project;
 module_param(project, uint, 0444);
@@ -31,6 +36,22 @@ MODULE_PARM_DESC(project_adc, "Xiaomi project resistance ADC value");
 static uint build_adc;
 module_param(build_adc, uint, 0444);
 MODULE_PARM_DESC(build_adc, "Xiaomi build resistance ADC value");
+
+char *product_name_get(void)
+{
+	if (socinfo_get_id() != SM8650_SOC_ID)
+		return "unknown";
+
+	switch (project) {
+	case SHENNONG_PROJECT_ID:
+		return "shennong";
+	case HOUJI_PROJECT_ID:
+		return "houji";
+	default:
+		return "unknown";
+	}
+}
+EXPORT_SYMBOL(product_name_get);
 
 uint32_t get_hw_project_adc(void)
 {
