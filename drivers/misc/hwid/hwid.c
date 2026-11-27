@@ -6,6 +6,8 @@
  */
 
 #include <linux/module.h>
+#include <linux/kobject.h>
+#include <linux/sysfs.h>
 #include <soc/qcom/socinfo.h>
 
 #include "hwid.h"
@@ -100,6 +102,72 @@ uint32_t get_hw_version_build(void)
 	return (hwid_value & HW_BUILD_VERSION_MASK) >> HW_BUILD_VERSION_SHIFT;
 }
 EXPORT_SYMBOL(get_hw_version_build);
+
+static ssize_t hwid_project_show(struct kobject *kobj,
+				struct kobj_attribute *attr, char *buf)
+{
+	return sysfs_emit(buf, "0x%x\n", project);
+}
+
+static ssize_t hwid_value_show(struct kobject *kobj,
+			      struct kobj_attribute *attr, char *buf)
+{
+	return sysfs_emit(buf, "0x%x\n", hwid_value);
+}
+
+static ssize_t hwid_project_adc_show(struct kobject *kobj,
+				    struct kobj_attribute *attr, char *buf)
+{
+	return sysfs_emit(buf, "%d\n", (int)project_adc);
+}
+
+static ssize_t hwid_build_adc_show(struct kobject *kobj,
+				  struct kobj_attribute *attr, char *buf)
+{
+	return sysfs_emit(buf, "%d\n", (int)build_adc);
+}
+
+static struct kobj_attribute hwid_project_attr = __ATTR_RO(hwid_project);
+static struct kobj_attribute hwid_value_attr = __ATTR_RO(hwid_value);
+static struct kobj_attribute hwid_project_adc_attr = __ATTR_RO(hwid_project_adc);
+static struct kobj_attribute hwid_build_adc_attr = __ATTR_RO(hwid_build_adc);
+
+static struct attribute *hwid_attrs[] = {
+	&hwid_project_attr.attr,
+	&hwid_value_attr.attr,
+	&hwid_project_adc_attr.attr,
+	&hwid_build_adc_attr.attr,
+	NULL,
+};
+
+static const struct attribute_group hwid_attr_group = {
+	.attrs = hwid_attrs,
+};
+
+static struct kobject *hwid_kobj;
+
+static int __init hwid_init(void)
+{
+	int ret;
+
+	hwid_kobj = kobject_create_and_add("hwid", NULL);
+	if (!hwid_kobj)
+		return -ENOMEM;
+
+	ret = sysfs_create_group(hwid_kobj, &hwid_attr_group);
+	if (ret)
+		kobject_put(hwid_kobj);
+
+	return ret;
+}
+module_init(hwid_init);
+
+static void __exit hwid_exit(void)
+{
+	sysfs_remove_group(hwid_kobj, &hwid_attr_group);
+	kobject_put(hwid_kobj);
+}
+module_exit(hwid_exit);
 
 MODULE_AUTHOR("weixiaotian1@xiaomi.com");
 MODULE_LICENSE("GPL v2");
