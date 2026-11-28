@@ -3058,7 +3058,11 @@ static int battery_psy_get_prop(struct power_supply *psy,
 			pval->intval = POWER_SUPPLY_STATUS_DISCHARGING;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_COUNTER:
-		pval->intval = pst->prop[prop_id] * 1000;
+		/* Houji's firmware already reports the counter in microamp-hours. */
+		if (IS_ENABLED(CONFIG_TARGET_PRODUCT_HOUJI))
+			pval->intval = pst->prop[prop_id];
+		else
+			pval->intval = pst->prop[prop_id] * 1000;
 		break;
 	case POWER_SUPPLY_PROP_TIME_TO_FULL_AVG:
 		pval->intval = (pst->prop[prop_id] * 60) > 65535 ?
