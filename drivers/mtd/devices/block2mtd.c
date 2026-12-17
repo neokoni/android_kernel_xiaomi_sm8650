@@ -40,6 +40,7 @@ struct block2mtd_dev {
 	struct block_device *blkdev;
 	struct mtd_info mtd;
 	struct mutex write_mutex;
+	bool is_oops;
 };
 
 
@@ -175,6 +176,18 @@ static int _block2mtd_write(struct block2mtd_dev *dev, const u_char *buf,
 }
 
 
+/* sync the device - wait until the write queue is empty */
+static void block2mtd_sync(struct mtd_info *mtd)
+{
+	struct block2mtd_dev *dev = mtd->priv;
+	int ret;
+
+	ret = sync_blockdev(dev->blkdev);
+	if (ret)
+		pr_err_ratelimited("writeback failed for %s: %d\n", mtd->name, ret);
+}
+
+
 static int block2mtd_write(struct mtd_info *mtd, loff_t to, size_t len,
 		size_t *retlen, const u_char *buf)
 {
@@ -184,18 +197,13 @@ static int block2mtd_write(struct mtd_info *mtd, loff_t to, size_t len,
 	mutex_lock(&dev->write_mutex);
 	err = _block2mtd_write(dev, buf, to, len, retlen);
 	mutex_unlock(&dev->write_mutex);
+#if IS_ENABLED(CONFIG_MI_MTD_OOPS)
+	if (dev->is_oops)
+		block2mtd_sync(mtd);
+#endif
 	if (err > 0)
 		err = 0;
 	return err;
-}
-
-
-/* sync the device - wait until the write queue is empty */
-static void block2mtd_sync(struct mtd_info *mtd)
-{
-	struct block2mtd_dev *dev = mtd->priv;
-	sync_blockdev(dev->blkdev);
-	return;
 }
 
 
@@ -219,8 +227,13 @@ static void block2mtd_free_device(struct block2mtd_dev *dev)
 static struct block2mtd_dev *add_device(char *devname, int erase_size,
 		char *label, int timeout)
 {
-#ifndef MODULE
+#if !defined(MODULE) || IS_ENABLED(CONFIG_MI_MTD_OOPS)
 	int i;
+#ifdef MODULE
+	const char *lookup = NULL;
+#else
+	const char *lookup = devname;
+#endif
 #endif
 	const fmode_t mode = FMODE_READ | FMODE_WRITE | FMODE_EXCL;
 	struct block_device *bdev;
@@ -237,12 +250,17 @@ static struct block2mtd_dev *add_device(char *devname, int erase_size,
 	/* Get a handle on the device */
 	bdev = blkdev_get_by_path(devname, mode, dev);
 
-#ifndef MODULE
+#if IS_ENABLED(CONFIG_MI_MTD_OOPS)
+	dev->is_oops = !strcmp(devname, "/dev/block/by-name/oops");
+	if (IS_ERR(bdev) && dev->is_oops)
+		lookup = "PARTLABEL=oops";
+#endif
+#if !defined(MODULE) || IS_ENABLED(CONFIG_MI_MTD_OOPS)
 	/*
 	 * We might not have the root device mounted at this point.
 	 * Try to resolve the device name by other means.
 	 */
-	for (i = 0; IS_ERR(bdev) && i <= timeout; i++) {
+	for (i = 0; lookup && IS_ERR(bdev) && i <= timeout; i++) {
 		dev_t devt;
 
 		if (i)
@@ -254,7 +272,7 @@ static struct block2mtd_dev *add_device(char *devname, int erase_size,
 			msleep(1000);
 		wait_for_device_probe();
 
-		devt = name_to_dev_t(devname);
+		devt = name_to_dev_t(lookup);
 		if (!devt)
 			continue;
 		bdev = blkdev_get_by_dev(devt, mode, dev);
@@ -262,7 +280,7 @@ static struct block2mtd_dev *add_device(char *devname, int erase_size,
 #endif
 
 	if (IS_ERR(bdev)) {
-		pr_err("error: cannot open device %s\n", devname);
+		pr_err("error: cannot open device %s: %ld\n", devname, PTR_ERR(bdev));
 		goto err_free_block2mtd;
 	}
 	dev->blkdev = bdev;
