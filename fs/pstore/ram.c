@@ -448,6 +448,40 @@ static struct ramoops_context oops_cxt = {
 	},
 };
 
+#if IS_ENABLED(CONFIG_MI_MTD_OOPS)
+static DEFINE_MUTEX(pmsg_lock);
+static struct persistent_ram_zone *pmsg_zone;
+
+ssize_t ramoops_copy_pmsg(char *dest, size_t len)
+{
+	ssize_t copied = -ENODEV;
+
+	mutex_lock(&pmsg_lock);
+	if (pmsg_zone)
+		copied = persistent_ram_copy_tail(pmsg_zone, dest, len);
+	mutex_unlock(&pmsg_lock);
+	return copied;
+}
+EXPORT_SYMBOL_GPL(ramoops_copy_pmsg);
+
+ssize_t ramoops_copy_pmsg_range(phys_addr_t start, size_t size,
+			      char *dest, size_t len)
+{
+	ssize_t copied = -ENODEV;
+
+	mutex_lock(&pmsg_lock);
+	if (pmsg_zone) {
+		if (pmsg_zone->paddr != start || pmsg_zone->size != size)
+			copied = -ENOENT;
+		else
+			copied = len ? persistent_ram_copy_tail(pmsg_zone, dest, len) : 0;
+	}
+	mutex_unlock(&pmsg_lock);
+	return copied;
+}
+EXPORT_SYMBOL_GPL(ramoops_copy_pmsg_range);
+#endif
+
 static void ramoops_free_przs(struct ramoops_context *cxt)
 {
 	int i;
@@ -859,6 +893,11 @@ static int ramoops_probe(struct platform_device *pdev)
 	ramoops_console_size = pdata->console_size;
 	ramoops_pmsg_size = pdata->pmsg_size;
 	ramoops_ftrace_size = pdata->ftrace_size;
+#if IS_ENABLED(CONFIG_MI_MTD_OOPS)
+	mutex_lock(&pmsg_lock);
+	pmsg_zone = cxt->mprz;
+	mutex_unlock(&pmsg_lock);
+#endif
 
 	pr_info("using 0x%lx@0x%llx, ecc: %d\n",
 		cxt->size, (unsigned long long)cxt->phys_addr,
@@ -884,6 +923,11 @@ static int ramoops_remove(struct platform_device *pdev)
 {
 	struct ramoops_context *cxt = &oops_cxt;
 
+#if IS_ENABLED(CONFIG_MI_MTD_OOPS)
+	mutex_lock(&pmsg_lock);
+	pmsg_zone = NULL;
+	mutex_unlock(&pmsg_lock);
+#endif
 	pstore_unregister(&cxt->pstore);
 
 	kfree(cxt->pstore.buf);

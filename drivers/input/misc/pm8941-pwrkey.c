@@ -8,11 +8,13 @@
 #include <linux/delay.h>
 #include <linux/errno.h>
 #include <linux/input.h>
+#include <linux/input/pm8941-pwrkey.h>
 #include <linux/interrupt.h>
 #include <linux/kernel.h>
 #include <linux/ktime.h>
 #include <linux/log2.h>
 #include <linux/module.h>
+#include <linux/notifier.h>
 #include <linux/of.h>
 #include <linux/of_address.h>
 #include <linux/of_device.h>
@@ -98,6 +100,20 @@ struct pm8941_pwrkey {
 
 RAW_NOTIFIER_HEAD(pwrkey_irq_notifier_list);
 EXPORT_SYMBOL_GPL(pwrkey_irq_notifier_list);
+
+static BLOCKING_NOTIFIER_HEAD(pm8941_bark_notifiers);
+
+int pm8941_pwrkey_register_bark_notifier(struct notifier_block *nb)
+{
+	return blocking_notifier_chain_register(&pm8941_bark_notifiers, nb);
+}
+EXPORT_SYMBOL_GPL(pm8941_pwrkey_register_bark_notifier);
+
+int pm8941_pwrkey_unregister_bark_notifier(struct notifier_block *nb)
+{
+	return blocking_notifier_chain_unregister(&pm8941_bark_notifiers, nb);
+}
+EXPORT_SYMBOL_GPL(pm8941_pwrkey_unregister_bark_notifier);
 
 static int pm8941_reboot_notify(struct notifier_block *nb,
 				unsigned long code, void *unused)
@@ -216,6 +232,7 @@ static irqreturn_t pm8941_pwrkey_irq(int irq, void *_data)
 			if(mi_display_pwrkey_cb != NULL){
 				mi_display_pwrkey_cb(PMIC_PWRKEY_BARK_TRIGGER);
 			}
+			blocking_notifier_call_chain(&pm8941_bark_notifiers, 0, NULL);
 			raw_notifier_call_chain(&pwrkey_irq_notifier_list, 0, NULL);
 		}
 		return IRQ_HANDLED;

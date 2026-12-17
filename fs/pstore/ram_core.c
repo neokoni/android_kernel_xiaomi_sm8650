@@ -289,6 +289,25 @@ static int notrace persistent_ram_update_user(struct persistent_ram_zone *prz,
 	return ret;
 }
 
+#if IS_ENABLED(CONFIG_MI_MTD_OOPS)
+ssize_t persistent_ram_copy_tail(struct persistent_ram_zone *prz, char *dest, size_t len)
+{
+	size_t size = buffer_size(prz);
+	size_t start = buffer_start(prz);
+	size_t tail;
+
+	if (size > prz->buffer_size || start > size)
+		return -EINVAL;
+	if (!size || !len)
+		return 0;
+	len = min(len, size);
+	tail = min(start, len);
+	memcpy(dest, prz->buffer->data + size - (len - tail), len - tail);
+	memcpy(dest + len - tail, prz->buffer->data + start - tail, tail);
+	return len;
+}
+#endif
+
 void persistent_ram_save_old(struct persistent_ram_zone *prz)
 {
 	struct persistent_ram_buffer *buffer = prz->buffer;

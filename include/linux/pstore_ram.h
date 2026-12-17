@@ -111,6 +111,12 @@ int persistent_ram_write_user(struct persistent_ram_zone *prz,
 			      const void __user *s, unsigned int count);
 
 void persistent_ram_save_old(struct persistent_ram_zone *prz);
+#if IS_ENABLED(CONFIG_MI_MTD_OOPS)
+ssize_t persistent_ram_copy_tail(struct persistent_ram_zone *prz, char *dest, size_t len);
+ssize_t ramoops_copy_pmsg(char *dest, size_t len);
+ssize_t ramoops_copy_pmsg_range(phys_addr_t start, size_t size,
+			      char *dest, size_t len);
+#endif
 size_t persistent_ram_old_size(struct persistent_ram_zone *prz);
 void *persistent_ram_old(struct persistent_ram_zone *prz);
 void persistent_ram_free_old(struct persistent_ram_zone *prz);

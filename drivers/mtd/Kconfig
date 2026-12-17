@@ -173,6 +173,15 @@ config MTD_OOPS
 	  buffer in a flash partition where it can be read back at some
 	  later point.
 
+config MI_MTD_OOPS
+	tristate "Xiaomi oops partition logging"
+	depends on m && MTD_BLOCK2MTD && PSTORE_RAM && INPUT_PM8941_PWRKEY
+	depends on MTD_OOPS = n
+	help
+	  Provide the hooks used by the external Xiaomi crash logger. The
+	  logger uses a dedicated oops partition and can include logs from
+	  a ramoops pmsg region when available.
+
 config MTD_PSTORE
 	tristate "Log panic/oops to an MTD buffer based on pstore"
 	depends on PSTORE_BLK
