@@ -28,6 +28,15 @@ config F2FS_FS
 
 	  If unsure, say N.
 
+config MI_F2FS_NODE_CACHE
+	tristate "Xiaomi F2FS node cache"
+	depends on m && F2FS_FS && ZSMALLOC && ANDROID_VENDOR_HOOKS
+	select LZ4_COMPRESS
+	select LZ4_DECOMPRESS
+	help
+	  Provide the node cache hooks for the external Xiaomi F2FS cache
+	  module.
+
 config F2FS_STAT_FS
 	bool "F2FS Status Information"
 	depends on F2FS_FS

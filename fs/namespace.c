@@ -3049,11 +3049,12 @@ static int do_new_mount_fc(struct fs_context *fc, struct path *mountpoint,
 		return PTR_ERR(mp);
 	}
 	error = do_add_mount(real_mount(mnt), mp, mountpoint, mnt_flags);
+	if (!error)
+		mntget(mnt);
 	unlock_mount(mp);
-	if (error < 0)
-		mntput(mnt);
-	else
+	if (!error)
 		trace_android_vh_do_new_mount_fc(mountpoint, mnt);
+	mntput(mnt);
 	return error;
 }
 
