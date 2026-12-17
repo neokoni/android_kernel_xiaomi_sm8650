@@ -3,7 +3,9 @@
 # linux/drivers/chips/Makefile
 #
 
+ifndef CONFIG_TARGET_PRODUCT_HOUJI
 obj-$(CONFIG_MTD)		+= chipreg.o
+endif
 obj-$(CONFIG_MTD_CFI)		+= cfi_probe.o
 obj-$(CONFIG_MTD_CFI_UTIL)	+= cfi_util.o
 obj-$(CONFIG_MTD_CFI_STAA)	+= cfi_cmdset_0020.o
