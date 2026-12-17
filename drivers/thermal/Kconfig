@@ -17,6 +17,14 @@ menuconfig THERMAL
 
 if THERMAL
 
+config MI_THERMAL_INTERFACE
+	tristate "Xiaomi thermal userspace interface"
+	depends on OF && CPU_FREQ && QTI_BATTERY_CHARGER
+	depends on QCOM_PANEL_EVENT_NOTIFIER
+	help
+	  Expose the thermal messages used by Xiaomi's thermal daemon and camera
+	  through the thermal class.
+
 config THERMAL_NETLINK
 	bool "Thermal netlink management"
 	depends on NET

@@ -9,6 +9,7 @@
 
 #include <linux/err.h>
 #include <linux/errno.h>
+#include <linux/notifier.h>
 #include <linux/types.h>
 #include <drm/drm_panel.h>
 
@@ -59,6 +60,8 @@ void *panel_event_notifier_register(enum panel_event_notifier_tag tag,
 		struct drm_panel *panel,
 		panel_event_notifier_handler notif_handler, void *pvt_data);
 void panel_event_notifier_unregister(void *cookie);
+int panel_event_observer_register(struct notifier_block *observer);
+int panel_event_observer_unregister(struct notifier_block *observer);
 void panel_event_notification_trigger(enum panel_event_notifier_tag tag,
 		 struct panel_event_notification *notification);
 

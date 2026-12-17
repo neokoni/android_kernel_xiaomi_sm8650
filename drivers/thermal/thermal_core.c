@@ -774,6 +774,16 @@ static struct class thermal_class = {
 	.dev_release = thermal_release,
 };
 
+#if IS_ENABLED(CONFIG_MI_THERMAL_INTERFACE)
+struct device *
+thermal_message_register(const struct attribute_group **groups)
+{
+	return device_create_with_groups(&thermal_class, NULL, 0, NULL, groups,
+					 "thermal_message");
+}
+EXPORT_SYMBOL_GPL(thermal_message_register);
+#endif
+
 static inline
 void print_bind_err_msg(struct thermal_zone_device *tz,
 			struct thermal_cooling_device *cdev, int ret)

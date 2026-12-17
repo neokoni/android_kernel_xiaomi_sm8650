@@ -17,6 +17,7 @@ struct panel_event_notifier_entry {
 };
 
 static DEFINE_MUTEX(panel_event_notifier_entries_lock);
+static BLOCKING_NOTIFIER_HEAD(panel_event_observers);
 static struct panel_event_notifier_entry
 		panel_event_notifier_entries[PANEL_EVENT_NOTIFIER_CLIENT_MAX];
 
@@ -109,6 +110,18 @@ void panel_event_notifier_unregister(void *cookie)
 }
 EXPORT_SYMBOL(panel_event_notifier_unregister);
 
+int panel_event_observer_register(struct notifier_block *observer)
+{
+	return blocking_notifier_chain_register(&panel_event_observers, observer);
+}
+EXPORT_SYMBOL_GPL(panel_event_observer_register);
+
+int panel_event_observer_unregister(struct notifier_block *observer)
+{
+	return blocking_notifier_chain_unregister(&panel_event_observers, observer);
+}
+EXPORT_SYMBOL_GPL(panel_event_observer_unregister);
+
 /**
  * panel_event_notifion_trigger: responsible for triggering notifications.
  *                               Contains tag which notifies the panel
@@ -164,6 +177,7 @@ void panel_event_notification_trigger(enum panel_event_notifier_tag tag,
 			handler(tag, notification, pvt_data);
 
 	}
+	blocking_notifier_call_chain(&panel_event_observers, tag, notification);
 }
 EXPORT_SYMBOL(panel_event_notification_trigger);
 

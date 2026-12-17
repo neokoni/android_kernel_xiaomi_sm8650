@@ -213,6 +213,7 @@ struct adc5_channel_prop {
 	const struct adc5_data		*data;
 	/* TM properties */
 	int				adc_tm;
+	u32				thermal_alias_id;
 	unsigned int			tm_chan_index;
 	unsigned int			timer;
 	struct thermal_zone_device	*tzd;
@@ -833,17 +834,26 @@ static const struct iio_info adc5_gen3_info = {
 };
 
 /* Used by thermal clients to read ADC channel temperature */
-int adc_tm_gen3_get_temp(struct thermal_zone_device *tz, int *temp)
+static int adc_tm_gen3_read_temp(struct adc5_channel_prop *prop, int *temp)
 {
 	int ret;
-	struct adc5_channel_prop *prop = tz->devdata;
-	struct adc5_chip *adc;
 	u16 adc_code_volt;
+
+	ret = adc5_gen3_do_conversion(prop->chip, prop, &adc_code_volt);
+	if (ret < 0)
+		return ret;
+
+	return qcom_adc5_hw_scale(prop->scale_fn_type, prop->prescale,
+				  prop->data, adc_code_volt, temp);
+}
+
+int adc_tm_gen3_get_temp(struct thermal_zone_device *tz, int *temp)
+{
+	struct adc5_channel_prop *prop = tz->devdata;
+	int ret;
 
 	if (!prop || !prop->chip)
 		return -EINVAL;
-
-	adc = prop->chip;
 
 	if (prop->last_temp_set) {
 		pr_debug("last_temp: %d\n", prop->last_temp);
@@ -852,13 +862,9 @@ int adc_tm_gen3_get_temp(struct thermal_zone_device *tz, int *temp)
 		return 0;
 	}
 
-	ret = adc5_gen3_do_conversion(adc, prop, &adc_code_volt);
+	ret = adc_tm_gen3_read_temp(prop, temp);
 	if (ret < 0)
 		return ret;
-
-	ret = qcom_adc5_hw_scale(prop->scale_fn_type,
-		prop->prescale, prop->data,
-		adc_code_volt, temp);
 
 	/* Save temperature data to minidump */
 	if (prop->chip->adc_md && prop->tzd)
@@ -1338,26 +1344,37 @@ static struct thermal_zone_device_ops adc_tm_ops_iio = {
 	.get_temp = adc_tm_gen3_get_temp,
 };
 
+static int adc_tm_gen3_get_alias_temp(struct thermal_zone_device *tz, int *temp)
+{
+	return adc_tm_gen3_read_temp(tz->devdata, temp);
+}
+
+static struct thermal_zone_device_ops adc_tm_alias_ops = {
+	.get_temp = adc_tm_gen3_get_alias_temp,
+};
+
 static int adc_tm_register_tzd(struct adc5_chip *adc)
 {
 	unsigned int i, channel;
 	struct thermal_zone_device *tzd;
+	struct adc5_channel_prop *prop;
 
 	for (i = 0; i < adc->nchannels; i++) {
-		channel = V_CHAN(adc->chan_props[i]);
+		prop = &adc->chan_props[i];
+		channel = V_CHAN(*prop);
 
-		switch (adc->chan_props[i].adc_tm) {
+		switch (prop->adc_tm) {
 		case ADC_TM_NONE:
 			continue;
 		case ADC_TM:
 			tzd = devm_thermal_of_zone_register(
 				adc->dev, channel,
-				&adc->chan_props[i], &adc_tm_ops);
+				prop, &adc_tm_ops);
 			break;
 		case ADC_TM_IIO:
 			tzd = devm_thermal_of_zone_register(
 				adc->dev, channel,
-				&adc->chan_props[i], &adc_tm_ops_iio);
+				prop, &adc_tm_ops_iio);
 			break;
 		case ADC_TM_NON_THERMAL:
 			tzd = NULL;
@@ -1373,7 +1390,15 @@ static int adc_tm_register_tzd(struct adc5_chip *adc)
 				PTR_ERR(tzd), adc->chan_props[i].channel);
 			return PTR_ERR(tzd);
 		}
-		adc->chan_props[i].tzd = tzd;
+		prop->tzd = tzd;
+
+		if (tzd && prop->thermal_alias_id) {
+			tzd = devm_thermal_of_zone_register(adc->dev, prop->thermal_alias_id,
+							  prop, &adc_tm_alias_ops);
+			if (IS_ERR(tzd))
+				dev_warn(adc->dev, "Failed to register thermal alias %#x: %pe\n",
+					 prop->thermal_alias_id, tzd);
+		}
 	}
 
 	return 0;
@@ -1687,6 +1712,8 @@ static int adc5_get_dt_channel_data(struct adc5_chip *adc,
 	ret = of_property_read_u32(node, "qcom,adc-tm-type", &value);
 	if (!ret && value < ADC_TM_INVALID)
 		prop->adc_tm = value;
+
+	of_property_read_u32(node, "qcom,thermal-alias-id", &prop->thermal_alias_id);
 
 	if (prop->adc_tm == ADC_TM_NON_THERMAL) {
 		ret = of_property_read_u32(node, "qcom,rscale-type",
